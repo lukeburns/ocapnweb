@@ -78,5 +78,13 @@
     "typescript": "^7.0.2",
     "ws": "^8.23.2"
   },
-  "private": true
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lukeburns/ocapnweb.git"
+  },
+  "bugs": {
+    "url": "https://github.com/lukeburns/ocapnweb/issues"
+  },
+  "homepage": "https://github.com/lukeburns/ocapnweb#readme"
 }
