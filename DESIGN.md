@@ -120,11 +120,14 @@ a library's choice and breaks some other libraries. Tests run both ways.
 `makePeer` takes functions of the shape `client.registerNetlayer` takes. The
 `websocket` and `tcp-testing` exports only rename options.
 
-No browser netlayer ships here. The dial-only WebSocket netlayer is a port of
-Endo's and so carries Endo's Apache-2.0 license; it lives in the separate
-package `ocapnweb-websocket-client`, which keeps this package 0BSD
-throughout. This repository's browser test uses a test-only netlayer of its
-own (`test/fixtures/plain-websocket.js`).
+In a browser bundle, `ocapnweb/websocket` resolves (through the `browser`
+export condition) to a wrapper around `ocapnweb-websocket-client`, a
+dial-only port of Endo's netlayer. That code carries Endo's Apache-2.0
+license, so it is a dependency in its own package and this one stays 0BSD
+throughout. One name for both environments was chosen over a second import
+because the caller's intent is the same; the browser version refuses
+listening options instead of ignoring them. This repository's other browser
+tests use a test-only netlayer of its own (`test/fixtures/plain-websocket.js`).
 
 ### URIs follow the OCapN Locators draft
 

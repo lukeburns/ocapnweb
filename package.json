@@ -32,6 +32,7 @@
     },
     "./websocket": {
       "types": "./src/netlayers/websocket.d.ts",
+      "browser": "./src/netlayers/websocket-browser.js",
       "default": "./src/netlayers/websocket.js"
     },
     "./tcp-testing": {
@@ -63,7 +64,8 @@
     "@endo/init": "^1.1.13",
     "@endo/ocapn": "1.1.1",
     "@endo/pass-style": "^1.8.2",
-    "ses": "^2.4.1"
+    "ses": "^2.4.1",
+    "ocapnweb-websocket-client": "^0.1.0"
   },
   "devDependencies": {
     "capnweb": "^0.13.1",

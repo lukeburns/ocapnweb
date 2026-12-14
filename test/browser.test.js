@@ -11,6 +11,7 @@ import { chromium } from 'playwright-core';
 import { ref } from '../src/index.js';
 import { makePeer } from '../src/peer.js';
 import { listen } from './fixtures/plain-websocket-server.js';
+import { websocket } from '../src/netlayers/websocket.js';
 
 const here = new URL('.', import.meta.url).pathname;
 
@@ -94,3 +95,45 @@ for (const lockdown of [false, true]) {
     });
   });
 }
+
+test("browser: 'ocapnweb/websocket' resolves to a dialing netlayer and reaches a Node websocket() peer", options, async t => {
+  const result = await build({
+    entryPoints: [`${here}fixtures/browser-websocket-page.js`],
+    bundle: true,
+    write: false,
+    format: 'esm',
+    platform: 'browser', // selects the "browser" export condition
+    alias: { 'node:crypto': `${here}../src/shims/node-crypto.js` },
+    logLevel: 'silent',
+  });
+  const script = result.outputFiles[0].text;
+  assert.ok(!script.includes('WebSocketServer'), 'the Node netlayer is not in the browser bundle');
+  const http = createServer((request, response) => {
+    if (request.url.startsWith('/page.js')) {
+      response.setHeader('content-type', 'text/javascript').end(script);
+    } else {
+      response.setHeader('content-type', 'text/html').end('<!doctype html><script type="module" src="/page.js"></script>');
+    }
+  }).listen(0, '127.0.0.1');
+  await once(http, 'listening');
+  const peer = await makePeer(websocket());
+  t.after(() => { http.close(); peer.close(); });
+  const uri = await peer.publish(ref({
+    open: () => ref({ read: () => 42 }),
+    call: callback => callback.run(),
+  }));
+
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto(`http://127.0.0.1:${http.address().port}/?uri=${encodeURIComponent(uri)}`);
+  await page.waitForFunction(() => window.report, undefined, { timeout: 15000 });
+  const report = await page.evaluate(() => window.report);
+  await page.close();
+  assert.deepEqual(errors, []);
+  assert.deepEqual(report, {
+    listening: 'websocket() cannot listen in a browser; remove port',
+    pipelined: 42,
+    calledBack: 'from the page',
+  });
+});
