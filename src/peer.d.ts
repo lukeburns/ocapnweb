@@ -13,7 +13,7 @@ export interface Peer {
   /**
    * A ref to the capability behind a sturdyref URI. Returns at once; calls
    * are pipelined behind the connection. Given anything else, behaves like
-   * the `ref` exported by 'ocap-proxy'.
+   * the `ref` exported by 'ocapnweb'.
    */
   ref<T = any>(uri: string): RefPromise<Ref<T>>;
   ref<T>(value: PromiseLike<T>): RefPromise<T>;

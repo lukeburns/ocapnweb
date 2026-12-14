@@ -1,7 +1,7 @@
 // Compile-only checks of the published types: `npm run test:types`.
-import { ref, sendOnly, type Ref } from 'ocap-proxy';
-import { makePeer } from 'ocap-proxy/peer';
-import { websocket } from 'ocap-proxy/websocket';
+import { ref, sendOnly, type Ref } from 'ocapnweb';
+import { makePeer } from 'ocapnweb/peer';
+import { websocket } from 'ocapnweb/websocket';
 
 interface Reader { read(): string[] }
 interface Notebook {

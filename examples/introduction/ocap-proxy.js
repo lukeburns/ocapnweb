@@ -1,8 +1,8 @@
 // Alice introduces Bob to a reader on Carol's notebook, then leaves.
 // Three independent peers; Bob ends up talking to Carol directly.
-import { ref } from 'ocap-proxy';
-import { makePeer } from 'ocap-proxy/peer';
-import { websocket } from 'ocap-proxy/websocket';
+import { ref } from 'ocapnweb';
+import { makePeer } from 'ocapnweb/peer';
+import { websocket } from 'ocapnweb/websocket';
 
 const settle = () => new Promise(resolve => setTimeout(resolve, 100));
 

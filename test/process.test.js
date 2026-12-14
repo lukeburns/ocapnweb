@@ -58,7 +58,7 @@ for (const transport of Object.keys(transports)) {
 }
 
 test('a sturdyref URI works across sessions and across restarts of its host', async t => {
-  const file = join(mkdtempSync(join(tmpdir(), 'ocap-proxy-')), 'pages.json');
+  const file = join(mkdtempSync(join(tmpdir(), 'ocapnweb-')), 'pages.json');
   const options = { file, name: 'notebook-7f3a9c1e', net: { port: await freePort(), designator: 'carol' } };
 
   let carol = await startVat(t, 'carol', options);

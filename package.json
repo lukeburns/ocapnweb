@@ -1,5 +1,5 @@
 {
-  "name": "ocap-proxy",
+  "name": "ocapnweb",
   "version": "0.1.0",
   "description": "Object capabilities as ordinary JavaScript: a thin interface to Endo's OCapN",
   "keywords": [

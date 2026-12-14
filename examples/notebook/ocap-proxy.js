@@ -1,7 +1,7 @@
-// A notebook service and its client, with ocap-proxy.
-import { ref, sendOnly } from 'ocap-proxy';
-import { makePeer } from 'ocap-proxy/peer';
-import { websocket } from 'ocap-proxy/websocket';
+// A notebook service and its client, with ocapnweb.
+import { ref, sendOnly } from 'ocapnweb';
+import { makePeer } from 'ocapnweb/peer';
+import { websocket } from 'ocapnweb/websocket';
 
 // ---- server
 const makeNotebook = () => {

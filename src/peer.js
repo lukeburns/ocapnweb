@@ -19,7 +19,7 @@ const randomSwiss = () => {
 /**
  * @param {Function | Function[]} netlayers One or more Endo netlayer
  *   factories, `(handlers, logger) => netlayer`, such as those returned by
- *   `ocap-proxy/websocket`.
+ *   `ocapnweb/websocket`.
  * @param {object} [options]
  * @param {{log: Function, info: Function, error: Function}} [options.logger]
  *   Receives Endo's diagnostics. Silent by default.

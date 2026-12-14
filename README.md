@@ -1,4 +1,4 @@
-# ocap-proxy
+# ocapnweb
 
 Object capabilities as ordinary JavaScript: a thin interface to
 [Endo](https://github.com/endojs/endo)'s implementation of
@@ -20,20 +20,20 @@ Nothing is awaited until the last line. `alice.notebook().reader()` is a
 promise for a capability; Bob receives it, and once it resolves Bob talks to
 Alice's reader directly, even if the peer that introduced them goes away.
 
-ocap-proxy is not a protocol and not an OCapN implementation. Every message is
+ocapnweb is not a protocol and not an OCapN implementation. Every message is
 sent by `@endo/eventual-send` and carried by `@endo/ocapn`. This package adds
 the surface: chainable references, and conversion between ordinary JavaScript
 values and Endo's passable values.
 
-**Status: 0.1, experimental.** `@endo/ocapn` describes itself as a tentative
-implementation of a specification that is still moving, and this package pins
-it to 1.1.1. Read [What is not supported](#what-is-not-supported) before
-relying on it.
+**Status: 0.1, experimental, not security-reviewed.** `@endo/ocapn` describes
+itself as a tentative implementation of a specification that is still moving,
+and this package pins it to 1.1.1. Read
+[What is not supported](#what-is-not-supported) before relying on it.
 
 ## Install
 
 ```sh
-npm install ocap-proxy
+npm install ocapnweb
 ```
 
 Node.js 24 or later, or a browser with a bundler (see [Browsers](#browsers)).
@@ -41,7 +41,7 @@ Node.js 24 or later, or a browser with a bundler (see [Browsers](#browsers)).
 ## A capability
 
 ```js
-import { ref } from 'ocap-proxy';
+import { ref } from 'ocapnweb';
 
 const pages = [];
 const notebook = ref({
@@ -64,8 +64,8 @@ dials, publishes capabilities and redeems URIs. Code that is not given the
 peer has no way to get to the network through this package.
 
 ```js
-import { makePeer } from 'ocap-proxy/peer';
-import { websocket } from 'ocap-proxy/websocket';
+import { makePeer } from 'ocapnweb/peer';
+import { websocket } from 'ocapnweb/websocket';
 
 const peer = await makePeer(websocket({ port: 8080 }));
 const uri = await peer.publish(notebook);
@@ -207,15 +207,15 @@ authority. Without lockdown there is no confinement: any code in the realm
 can alter shared prototypes.
 
 If you mix this package with direct Endo imports and do not use
-`@endo/init`, import `ocap-proxy` first.
+`@endo/init`, import `ocapnweb` first.
 
 ## Browsers
 
 Browsers cannot listen, so they use a dial-only netlayer:
 
 ```js
-import { makePeer } from 'ocap-proxy/peer';
-import { websocketClient } from 'ocap-proxy/websocket-client';
+import { makePeer } from 'ocapnweb/peer';
+import { websocketClient } from 'ocapnweb/websocket-client';
 
 const peer = await makePeer(websocketClient());
 const service = peer.ref(uri); // a URI published by a `websocket()` peer
@@ -226,7 +226,7 @@ opened. `@endo/ocapn` imports `randomBytes` from `node:crypto`; alias that
 module to the shim provided:
 
 ```sh
-esbuild app.js --bundle --format=esm --alias:node:crypto=ocap-proxy/shims/node-crypto
+esbuild app.js --bundle --format=esm --alias:node:crypto=ocapnweb/shims/node-crypto
 ```
 
 Bundlers that pre-bundle dependencies into separate chunks (Vite's dependency
@@ -241,7 +241,7 @@ ways, all run by the test suite.
 A call chain with a callback, in each:
 
 ```js
-// ocap-proxy
+// ocapnweb
 const notebook = peer.ref(uri).open('ideas');
 notebook.onPage(text => console.log(text));
 notebook.write('first');
@@ -260,7 +260,7 @@ notebook.write('first');
 console.log(await notebook.read());
 ```
 
-| | ocap-proxy | Endo | Cap'n Web |
+| | ocapnweb | Endo | Cap'n Web |
 | --- | --- | --- | --- |
 | Call syntax | `a.b().c()` | `E(E(a).b()).c()` | `a.b().c()` |
 | Exporting an object | `ref({...})` | `Far('Name', {...})` | `class extends RpcTarget` |
@@ -274,13 +274,36 @@ console.log(await notebook.read());
 | Tested under SES lockdown | yes | yes | no |
 
 In `examples/introduction`, Alice introduces Bob to Carol's notebook and
-disconnects. With ocap-proxy and Endo, Bob keeps reading. With Cap'n Web,
+disconnects. With ocapnweb and Endo, Bob keeps reading. With Cap'n Web,
 Bob's reference fails, because it was a path through Alice.
 
 ## What is not supported
 
+Read these first:
+
+- **No security review.** The tests show that confined code cannot exceed the
+  ref it is given. Nobody has attacked the proxy or marshalling code on
+  purpose.
+- **No confinement without lockdown**, which is the default. Use
+  `@endo/init` if you run code you do not trust.
+- **No persistent URIs on an authenticated transport.** The WebSocket
+  netlayer authenticates peers but changes identity on every start. The TCP
+  netlayer keeps its identity but has no authentication or encryption. Until
+  one of those changes, URIs that survive a restart are for tests only.
+- **`ws://` is not encrypted.** The WebSocket netlayer proves who the peer is
+  and nothing more. Put TLS in front (`wss://`, via the `url` option); that
+  setup is not tested here.
+- **A URI is the capability.** Anyone who reads one from a log, a browser
+  history or a query string can use it.
+
 Limits of this package:
 
+- A browser peer cannot be dialed. A capability hosted in a page can be
+  handed to a third party only if that party already has a connection with
+  the page. Pages were tested as introducer and as recipient, not as host.
+- Published capabilities are held until `unpublish`. Whether Endo releases
+  other exported objects when holders drop them was not checked; watch memory
+  in long-running peers.
 - Methods named `then`, `catch` and `finally` cannot be called through a ref.
   Use `E(unwrap(ref))`.
 - Symbol-named methods are not exported.
@@ -306,7 +329,8 @@ Limits of `@endo/ocapn` 1.1.1 that show through:
   it is imported before lockdown. On Node 22, `AsyncLocalStorage` causes the
   same failure and is not shimmed; hence Node 24.
 - Not checked here: interoperation with other OCapN implementations (Goblins),
-  distributed garbage collection, and behavior under load.
+  behavior under load, and any platform but macOS. The CI workflow has not
+  run yet.
 
 ## Tests
 

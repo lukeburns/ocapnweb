@@ -1,6 +1,6 @@
 // A dial-only WebSocket netlayer for browsers (and any runtime with a global
 // WebSocket). It speaks the outgoing half of the handshake used by Endo's
-// Node netlayer (`ocap-proxy/websocket`, transport "websocket"), so a page
+// Node netlayer (`ocapnweb/websocket`, transport "websocket"), so a page
 // can redeem URIs published by such peers. Nobody can dial this peer:
 // capabilities it exports are reachable only over connections it opened.
 //

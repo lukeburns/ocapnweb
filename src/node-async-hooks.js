@@ -8,7 +8,7 @@
 const hooks = globalThis.process?.getBuiltinModule?.('node:async_hooks');
 if (hooks && Object.isExtensible(Promise.prototype)) {
   const fallback = new WeakMap();
-  for (const symbol of Object.getOwnPropertySymbols(new hooks.AsyncResource('ocap-proxy'))) {
+  for (const symbol of Object.getOwnPropertySymbols(new hooks.AsyncResource('ocapnweb'))) {
     if (
       /^(trigger_)?async_id_symbol$/.test(symbol.description) &&
       !Object.hasOwn(Promise.prototype, symbol)

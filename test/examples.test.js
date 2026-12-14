@@ -17,7 +17,7 @@ const notebook = [
   "pages: [ 'first', 'second' ]",
   "reader sees: [ 'first', 'second' ]",
 ];
-for (const flavor of ['ocap-proxy', 'endo', 'capnweb']) {
+for (const flavor of ['ocapnweb', 'endo', 'capnweb']) {
   test(`examples/notebook/${flavor}.js`, async () => {
     const lines = await run(`notebook/${flavor}.js`);
     assert.deepEqual(lines.slice(0, 4), notebook);
@@ -26,7 +26,7 @@ for (const flavor of ['ocap-proxy', 'endo', 'capnweb']) {
 }
 
 const firstRead = `Bob reads "Notebook": [ 'carol wrote this' ]`;
-for (const flavor of ['ocap-proxy', 'endo']) {
+for (const flavor of ['ocapnweb', 'endo']) {
   test(`examples/introduction/${flavor}.js: Bob still reaches Carol after Alice leaves`, async () => {
     assert.deepEqual(await run(`introduction/${flavor}.js`), [
       firstRead,
