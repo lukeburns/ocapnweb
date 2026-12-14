@@ -67,6 +67,24 @@ A property read on a ref (`r.name`) sends nothing. It is a member that can be
 called (method send), read further or awaited (OCapN `op:get` / `op:index`,
 valid on promised records and arrays), or passed to `ref()`.
 
+### Settled refs have stable identity
+
+One capability is one settled ref in a vat, however it arrives: as a result,
+as an argument, from two calls to the same method, or by handoff from a third
+party. Consumers may rely on `===` and may key a `WeakMap` on a settled ref.
+The game in `../game` does both: it tells "same offer" from "replaced offer"
+by comparing the results of two calls.
+
+This rests on Endo giving one presence per imported object and on a
+`WeakMap` from presence to proxy here. It holds for as long as the holder
+keeps the ref. A ref that was dropped and collected, then received again, is
+a new value that nothing can compare with the old one. Promise refs do not
+have this property: each call returns a new one.
+
+Tested in `test/network.test.js` ("capabilities as results and arguments keep
+their identity") and `test/handoff.test.js` ("handed-off capabilities keep
+their identity").
+
 ### Promises are followed, not forwarded
 
 When a promise ref is an argument, the recipient is given a new local promise
