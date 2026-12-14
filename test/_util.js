@@ -6,13 +6,17 @@ export const transports = { tcp: tcpTesting, websocket };
 
 /** Wrap a netlayer factory so the test can count frames arriving at the peer. */
 export const counted = makeNetlayer => {
-  const stats = { framesIn: 0 };
+  // `deliveries` counts frames that carry an op:deliver, which is how OCapN
+  // sends a call. Other frames (listen, garbage collection) come and go.
+  const stats = { framesIn: 0, deliveries: 0 };
+  const latin1 = new TextDecoder('latin1');
   const factory = (handlers, logger) =>
     makeNetlayer(
       {
         ...handlers,
         handleMessageData: (connection, data) => {
           stats.framesIn += 1;
+          stats.deliveries += latin1.decode(data).split("'op:deliver").length - 1;
           return handlers.handleMessageData(connection, data);
         },
       },

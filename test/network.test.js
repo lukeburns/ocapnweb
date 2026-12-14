@@ -136,17 +136,16 @@ test('pipelined calls are sent before earlier results exist', async t => {
   }));
   const root = client.ref(uri);
   await root; // make sure the session exists before counting frames
-  const before = server.stats.framesIn;
+  const before = server.stats.deliveries;
   const answer = root.open().child().read();
   await delay(100);
   // The server has run open() but its result is still pending, so child() and
   // read() cannot have been sent in response to it. They are already here.
   assert.deepEqual(calls, ['open']);
-  assert.ok(server.stats.framesIn - before >= 3, `expected 3 pipelined deliveries, saw ${server.stats.framesIn - before} frames`);
-  const settled = server.stats.framesIn;
+  assert.equal(server.stats.deliveries - before, 3, 'all three calls arrived while the first was unanswered');
   opened.open(ref({ child: () => ref({ read: () => 'deep' }) }));
   assert.equal(await answer, 'deep');
-  assert.equal(server.stats.framesIn, settled, 'no further requests were needed after open() resolved');
+  assert.equal(server.stats.deliveries - before, 3, 'no further calls were needed after open() resolved');
 });
 
 test('a pipelined chain costs one round trip', async t => {
