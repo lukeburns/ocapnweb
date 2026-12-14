@@ -64,8 +64,8 @@
     "@endo/init": "^1.1.13",
     "@endo/ocapn": "1.1.1",
     "@endo/pass-style": "^1.8.2",
-    "ses": "^2.4.1",
-    "ocapnweb-websocket-client": "^0.1.0"
+    "ocapnweb-websocket-client": "^0.1.0",
+    "ses": "^2.4.1"
   },
   "devDependencies": {
     "capnweb": "^0.13.1",
@@ -74,7 +74,6 @@
     "typescript": "^7.0.2",
     "ws": "^8.23.2"
   },
-  "private": true,
   "repository": {
     "type": "git",
     "url": "git+https://github.com/lukeburns/ocapnweb.git"
