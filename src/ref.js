@@ -48,6 +48,9 @@ const encodePromise = p => {
   let q = encodedPromises.get(p);
   if (!q) {
     q = HandledPromise.resolve(p).then(toPassable);
+    // The recipient is the one who handles a rejection. Endo subscribes a
+    // few turns from now; until then this promise must not look unhandled.
+    q.catch(() => {});
     encodedPromises.set(p, q);
   }
   return q;

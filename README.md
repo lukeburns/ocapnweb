@@ -147,6 +147,12 @@ Either return `ref({ inc })`, or say that you mean the field:
 **Send-only.** `sendOnly(cap).method(args)` sends a message and asks for no
 reply. It returns `undefined`; results and failures are not reported.
 
+**Calls you do not await.** A call is a promise. If you drop it and it
+rejects, the runtime reports an unhandled rejection, as it would for any
+promise; Node exits by default. Await it, add `.catch`, or use `sendOnly`.
+Promises in the middle of a pipeline (`a.b()` in `await a.b().c()`) need no
+handling.
+
 **Endo interop.** `unwrap(aRef)` gives the Endo presence or promise, for use
 with `E()`. `ref(presenceOrFar)` goes the other way. Use `E(unwrap(r))` to
 call a method named `then`, `catch` or `finally`.

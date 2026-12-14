@@ -206,3 +206,20 @@ test('a pending answer can be an argument to a later call in one expression', as
   assert.deepEqual(await remote.friends(remote.user().id), ['friend of 7']);
   assert.equal(await remote.greet(remote.session()), 'hello me');
 });
+
+test('passing a rejected promise does not raise an unhandled rejection in the sender', async t => {
+  const [client, server] = await makePeers(t, 2);
+  const remote = await client.ref(await server.publish(ref({ settle: p => p.then(() => 'ok', e => `rejected: ${e.message}`) })));
+  const unhandled = [];
+  const listener = reason => unhandled.push(reason);
+  process.on('unhandledRejection', listener);
+  t.after(() => process.off('unhandledRejection', listener));
+  assert.equal(await remote.settle(Promise.reject(Error('already'))), 'rejected: already');
+  const later = gate();
+  const failing = later.promise.then(() => { throw Error('later'); });
+  const answer = remote.settle(failing);
+  later.open();
+  assert.equal(await answer, 'rejected: later');
+  await delay(50);
+  assert.deepEqual(unhandled, []);
+});
