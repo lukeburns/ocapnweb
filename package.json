@@ -2,7 +2,21 @@
   "name": "ocap-proxy",
   "version": "0.1.0",
   "description": "Object capabilities as ordinary JavaScript: a thin interface to Endo's OCapN",
+  "keywords": [
+    "ocapn",
+    "endo",
+    "object-capabilities",
+    "captp",
+    "rpc",
+    "promise-pipelining",
+    "ses"
+  ],
+  "license": "Apache-2.0",
+  "author": "Luke Burns",
   "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
   "exports": {
     ".": {
       "types": "./src/index.d.ts",
@@ -32,6 +46,7 @@
     "./prelude": "./src/prelude.js",
     "./package.json": "./package.json"
   },
+  "types": "./src/index.d.ts",
   "files": [
     "src",
     "README.md",
@@ -39,20 +54,17 @@
     "CHANGELOG.md",
     "LICENSE"
   ],
-  "engines": {
-    "node": ">=22"
-  },
   "scripts": {
     "test": "node --test 'test/*.test.js'",
     "test:lockdown": "node --import ./test/_lockdown.js --test 'test/*.test.js'",
-    "test:types": "tsc --noEmit --strict --target esnext --module nodenext --moduleResolution nodenext --skipLibCheck test/types/usage.ts"
+    "test:types": "tsc --noEmit --strict --target esnext --module nodenext --moduleResolution nodenext --skipLibCheck test/types/usage.ts",
+    "check": "npm test && npm run test:lockdown && npm run test:types"
   },
-  "private": true,
   "dependencies": {
     "@endo/eventual-send": "^1.5.0",
     "@endo/harden": "^1.1.0",
     "@endo/init": "^1.1.13",
-    "@endo/ocapn": "^1.1.1",
+    "@endo/ocapn": "1.1.1",
     "@endo/pass-style": "^1.8.2",
     "@noble/curves": "^1.9.0",
     "ses": "^2.4.1"
@@ -64,5 +76,5 @@
     "typescript": "^7.0.2",
     "ws": "^8.23.2"
   },
-  "types": "./src/index.d.ts"
+  "private": true
 }

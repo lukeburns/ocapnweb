@@ -1,32 +1,319 @@
-# ocap-proxy (experimental 0.1 alpha candidate)
+# ocap-proxy
 
-A small JavaScript facade for eventual sends. This is not an OCapN implementation. The trusted host supplies Endo primitives and sturdyref registration/redemption hooks.
+Object capabilities as ordinary JavaScript: a thin interface to
+[Endo](https://github.com/endojs/endo)'s implementation of
+[OCapN](https://ocapn.org).
+
+```js
+const { ref } = await makePeer(websocket());
+
+const alice = ref(aliceUri);
+const bob = ref(bobUri);
+
+await bob.share({
+  title: 'Notebook',
+  reader: alice.notebook().reader(),
+});
+```
+
+Nothing is awaited until the last line. `alice.notebook().reader()` is a
+promise for a capability; Bob receives it, and once it resolves Bob talks to
+Alice's reader directly, even if the peer that introduced them goes away.
+
+ocap-proxy is not a protocol and not an OCapN implementation. Every message is
+sent by `@endo/eventual-send` and carried by `@endo/ocapn`. This package adds
+the surface: chainable references, and conversion between ordinary JavaScript
+values and Endo's passable values.
+
+**Status: 0.1, experimental.** `@endo/ocapn` describes itself as a tentative
+implementation of a specification that is still moving, and this package pins
+it to 1.1.1. Read [What is not supported](#what-is-not-supported) before
+relying on it.
+
+## Install
+
+```sh
+npm install ocap-proxy
+```
+
+Node.js 24 or later, or a browser with a bundler (see [Browsers](#browsers)).
+
+## A capability
+
+```js
+import { ref } from 'ocap-proxy';
+
+const pages = [];
+const notebook = ref({
+  write(text) { pages.push(text); },
+  read() { return [...pages]; },
+});
+
+await notebook.write('hello');
+console.log(await notebook.read()); // ['hello']
+```
+
+`ref(object)` makes a capability from an object's methods. Calls on a ref are
+always asynchronous and return promises, whether the object is in this
+process or on another machine.
+
+## A network
+
+`ref` and `sendOnly` cannot reach the network. A **peer** can: it listens,
+dials, publishes capabilities and redeems URIs. Code that is not given the
+peer has no way to get to the network through this package.
+
+```js
+import { makePeer } from 'ocap-proxy/peer';
+import { websocket } from 'ocap-proxy/websocket';
+
+const peer = await makePeer(websocket({ port: 8080 }));
+const uri = await peer.publish(notebook);
+// ocapn://<public key>.websocket/s/<secret>?url=ws%3A%2F%2F127.0.0.1%3A8080
+```
+
+Somewhere else:
+
+```js
+const peer = await makePeer(websocket());
+const notebook = peer.ref(uri);
+await notebook.write('from far away');
+```
+
+`peer.ref(uri)` returns at once. Calls made on it are sent as soon as the
+connection is up, without waiting for earlier results:
+
+```js
+// One round trip, three calls.
+const text = await peer.ref(uri).open('ideas').reader().read();
+```
+
+`peer.ref` also accepts everything `ref` does, so `const { ref, publish } =
+peer` gives you the two network operations as plain functions.
+
+## What crosses the wire
+
+| You pass | The other side receives |
+| --- | --- |
+| a ref, or a promise for one | a ref to the same capability |
+| a function | a callable ref |
+| a plain object or array | a frozen copy, converted recursively |
+| a string, number, bigint, boolean, `undefined`, `null`, registered symbol | the same value |
+| an `Error` | an `Error` with the same message |
+| a promise | a promise ref, settled when yours is |
+| anything else (class instance, `Date`, `Map`, typed array, …) | nothing: the call throws `TypeError` before sending |
+
+The rule for objects is: **functions and refs are passed by reference, plain
+data is copied, and everything else must be wrapped in `ref()` or converted
+by you.** A plain object is never turned into a capability implicitly, and an
+object's methods are fixed when `ref()` is called, so an exported object
+cannot gain authority later.
+
+```js
+await service.subscribe(event => console.log(event));        // callback
+await service.share({ title: 'T', reader: ref({ read }) });  // record holding a capability
+```
+
+Results follow the same table. A method that returns something unpassable
+rejects for the caller with the same `TypeError`.
+
+## Refs
+
+**Pipelining.** A call returns a promise that is also a ref. Call methods on
+it, or read fields from it, before it settles:
+
+```js
+const reader = service.open('ideas').reader();   // nothing awaited
+const title = await service.describe().title;    // field of a promised record
+const first = await service.list().items[0].read();
+```
+
+**Identity.** One capability is one ref. A capability that goes out and comes
+back, or arrives by two different routes, is `===` to itself. A ref to a
+promise is a different value from the ref it settles to, just as a promise is
+different from its result: `await` it to get the settled ref.
+
+**Awaiting.** Settled refs are not thenable, so `await ref` returns the ref
+and refs can be returned from `async` functions. Promise refs have `then`,
+`catch` and `finally`. Those three names are never sent as messages.
+
+**Records are data.** If a method returns `{ inc: () => ++n }`, the caller
+gets a record containing a function ref, not an object with a method. After
+`const c = await service.counter()`, `c.inc()` works. Without the `await`,
+`service.counter().inc()` sends the method `inc` to a record and rejects.
+Either return `ref({ inc })`, or say that you mean the field:
+`ref(service.counter().inc)()`.
+
+**Send-only.** `sendOnly(cap).method(args)` sends a message and asks for no
+reply. It returns `undefined`; results and failures are not reported.
+
+**Endo interop.** `unwrap(aRef)` gives the Endo presence or promise, for use
+with `E()`. `ref(presenceOrFar)` goes the other way. Use `E(unwrap(r))` to
+call a method named `then`, `catch` or `finally`.
+
+## Attenuation and revocation
+
+These are patterns, not features:
+
+```js
+// Attenuate: a new object that forwards only what you choose.
+const readOnly = ref({ read: () => notebook.read() });
+
+// Revoke: a forwarder you can switch off.
+let live = true;
+const revocable = ref({
+  read: () => {
+    if (!live) throw Error('revoked');
+    return notebook.read();
+  },
+});
+```
+
+`peer.unpublish(uri)` stops new redemptions of a URI. It does not cut off
+references that were already redeemed; publish a revocable forwarder for that.
+
+## Persistence
+
+A URI is valid while its peer is running and the publication stands. To keep
+a URI across restarts, the peer needs the same network identity and must
+publish the same capability under the same name each time it starts:
+
+```js
+await peer.publish(notebook, { name: secretKeptOnDisk });
+```
+
+`name` is the URI's secret: generate it randomly and store it. Storing the
+object's state is up to you. See [What is not supported](#what-is-not-supported)
+for which netlayers keep their identity.
+
+## Hardened JavaScript
+
+The package works with or without SES lockdown. On import it loads `ses` and
+Endo's eventual-send shim, which Endo's modules need, but does not call
+`lockdown()`. To run locked down, put this first in your entry module:
 
 ```js
 import '@endo/init';
-import { E } from '@endo/eventual-send';
-import { Far, passStyleOf } from '@endo/marshal';
-import { makeInterface } from 'ocap-proxy';
-const {ref, publish, sendOnly} = makeInterface({
-  E, Far, passStyleOf, harden: globalThis.harden,
-  redeem: uri => myClient.redeem(uri), // application-supplied adapter
-  publish: object => myRegistry.register(object)
-});
-const notebook = ref({read: () => 'hello'});
+```
+
+Under lockdown, a ref can be given to code in a `Compartment` as its only
+authority. Without lockdown there is no confinement: any code in the realm
+can alter shared prototypes.
+
+If you mix this package with direct Endo imports and do not use
+`@endo/init`, import `ocap-proxy` first.
+
+## Browsers
+
+Browsers cannot listen, so they use a dial-only netlayer:
+
+```js
+import { makePeer } from 'ocap-proxy/peer';
+import { websocketClient } from 'ocap-proxy/websocket-client';
+
+const peer = await makePeer(websocketClient());
+const service = peer.ref(uri); // a URI published by a `websocket()` peer
+```
+
+A page can export capabilities (callbacks, objects) over connections it
+opened. `@endo/ocapn` imports `randomBytes` from `node:crypto`; alias that
+module to the shim provided:
+
+```sh
+esbuild app.js --bundle --format=esm --alias:node:crypto=ocap-proxy/shims/node-crypto
+```
+
+Bundlers that pre-bundle dependencies into separate chunks (Vite's dependency
+optimizer) must be told to leave `ses` and the `@endo/*` packages alone, so
+that they evaluate in order.
+
+## Compared with Cap'n Web and plain Endo
+
+The [examples](examples/) directory has two programs, each written three
+ways, all run by the test suite.
+
+A call chain with a callback, in each:
+
+```js
+// ocap-proxy
+const notebook = peer.ref(uri).open('ideas');
+notebook.onPage(text => console.log(text));
+notebook.write('first');
+console.log(await notebook.read());
+
+// Endo
+const notebook = E(client.enlivenSturdyRef(sturdyRef)).open('ideas');
+E(notebook).onPage(Far('listener', text => console.log(text)));
+E(notebook).write('first');
+console.log(await E(notebook).read());
+
+// Cap'n Web
+const notebook = newWebSocketRpcSession(url).open('ideas');
+notebook.onPage(text => console.log(text));
+notebook.write('first');
 console.log(await notebook.read());
 ```
 
-The adapter calls above are illustrative, not verified Endo OCapN APIs. Local calls do not require registry hooks. `ref` accepts a method-only record, callable, existing remotable, promise or `ocapn:` URI. `publish` requires a resolved remotable. `sendOnly` delegates to Endo rather than discarding a reply promise.
+| | ocap-proxy | Endo | Cap'n Web |
+| --- | --- | --- | --- |
+| Call syntax | `a.b().c()` | `E(E(a).b()).c()` | `a.b().c()` |
+| Exporting an object | `ref({...})` | `Far('Name', {...})` | `class extends RpcTarget` |
+| Passing a callback | a function | `Far('cb', fn)` | a function |
+| Passing data | plain values | `harden(...)` first | plain values |
+| Parties | any number, direct handoff | any number, direct handoff | two per session; a third party is reached through the introducer |
+| References that outlive a connection | sturdyref URIs | sturdyrefs | none |
+| Keeping a reference received as an argument | just keep it | just keep it | `dup()` it, and dispose it later |
+| Passing a pending promise to a third party | works | recipient hangs (Endo 1.1.1) | forwarded through the introducer |
+| Pipelined `map()` over a remote array | no | no | yes |
+| Tested under SES lockdown | yes | yes | no |
 
-Records and arrays copy recursively; functions export implicitly (disable with `implicit:false`). Explicit object capabilities retain their method receiver. Embedded functions do not retain a record receiver. Accessors and cyclic copy data are rejected. `then` is reserved. Property reads are experimental and require backend support. Do not use as a security boundary: proxies and adapters are trusted, and arbitrary inputs are not hardened against malicious JS proxies. Cross-interface proxy transfer, exotic pass styles, symbol methods, and full promise marshalling are not validated. The public facade is not a claim of semantic equivalence to every Endo operation.
+In `examples/introduction`, Alice introduces Bob to Carol's notebook and
+disconnects. With ocap-proxy and Endo, Bob keeps reading. With Cap'n Web,
+Bob's reference fails, because it was a path through Alice.
+
+## What is not supported
+
+Limits of this package:
+
+- Methods named `then`, `catch` and `finally` cannot be called through a ref.
+  Use `E(unwrap(ref))`.
+- Symbol-named methods are not exported.
+- No notification when a connection drops; pending and later calls reject.
+- No reconnection. After a peer restarts, redeem its URI again.
+- A promise passed as an argument settles by way of the sender, never by a
+  shortcut inside the receiver. This costs one round trip in the case where
+  the promise was an answer from the receiver itself, and is what makes
+  passing pending promises to third parties work at all. See
+  [DESIGN.md](DESIGN.md#promises-are-followed-not-forwarded).
+
+Limits of `@endo/ocapn` 1.1.1 that show through:
+
+- Errors arrive with their message only. Name, stack and cause are dropped.
+- Binary data is not passable in the configurations tested here.
+- Endo's Node WebSocket netlayer makes a new key pair on every start, so its
+  URIs do not survive a restart. The test-only TCP netlayer keeps a fixed
+  name and port and does; it has no authentication or encryption.
+- Methods inherited from `Object.prototype` (`toString`, `valueOf`, …) can be
+  called on any exported object by any holder.
+- Under `node --test` and other users of Node's promise hooks, Endo refuses
+  to pass promises unless a shim is installed. This package installs one when
+  it is imported before lockdown. On Node 22, `AsyncLocalStorage` causes the
+  same failure and is not shimmed; hence Node 24.
+- Not checked here: interoperation with other OCapN implementations (Goblins),
+  distributed garbage collection, and behavior under load.
 
 ## Tests
 
-`npm test` runs 17 local mock tests. They do not demonstrate network behavior. To try real Endo locally:
-
 ```sh
-npm install --no-save @endo/init @endo/eventual-send @endo/marshal
-npm run test:endo
+npm test               # without lockdown
+npm run test:lockdown  # the same tests, plus confinement tests, under SES lockdown
+npm run test:types
 ```
 
-GitHub Actions runs both suites. Real Endo tests were authored but could not run in the offline build environment. Before publishing: verify SES and real Endo tests, pin tested dependencies, implement a concrete OCapN adapter, exercise three-vat handoff and restart redemption, audit proxy and marshalling semantics, choose package name and license, and remove `private:true`. No npm publication or GitHub repository creation has been performed.
+There are no mocks. Tests use real `@endo/ocapn` clients over real TCP and
+WebSocket connections, in one process, across several processes, and in
+headless Chromium (`npx playwright-core install chromium`; skipped if absent).
+
+## License
+
+Apache-2.0

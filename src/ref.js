@@ -103,6 +103,9 @@ const encode = (x, path) => {
   // objects, tagged values, byte arrays) pass through untouched. Everything
   // else is refused without being frozen or otherwise modified.
   if (x instanceof Error || styleOf(x) !== undefined) return x;
+  if (ArrayBuffer.isView(x) || /^\[object (Shared)?ArrayBuffer\]$/.test(describe(x))) {
+    throw TypeError(`Cannot pass ${describe(x)}: binary data is not supported yet`);
+  }
   throw TypeError(
     `Cannot pass ${describe(x)} by copy. Wrap it with ref() to pass it by reference.`,
   );
