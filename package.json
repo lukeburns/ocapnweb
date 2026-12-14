@@ -8,7 +8,9 @@
     "./peer": "./src/peer.js",
     "./uri": "./src/uri.js",
     "./websocket": "./src/netlayers/websocket.js",
+    "./websocket-client": "./src/netlayers/websocket-client.js",
     "./tcp-testing": "./src/netlayers/tcp-testing.js",
+    "./shims/node-crypto": "./src/shims/node-crypto.js",
     "./prelude": "./src/prelude.js",
     "./package.json": "./package.json"
   },
@@ -33,10 +35,13 @@
     "@endo/init": "^1.1.13",
     "@endo/ocapn": "^1.1.1",
     "@endo/pass-style": "^1.8.2",
+    "@noble/curves": "^1.9.0",
     "ses": "^2.4.1"
   },
   "devDependencies": {
     "capnweb": "^0.13.1",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.0",
     "ws": "^8.23.2"
   }
 }
