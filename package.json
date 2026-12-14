@@ -11,7 +11,7 @@
     "promise-pipelining",
     "ses"
   ],
-  "license": "Apache-2.0",
+  "license": "0BSD AND Apache-2.0",
   "author": "Luke Burns",
   "type": "module",
   "engines": {
@@ -52,7 +52,9 @@
     "README.md",
     "DESIGN.md",
     "CHANGELOG.md",
-    "LICENSE"
+    "LICENSE",
+    "LICENSE-APACHE",
+    "SECURITY.md"
   ],
   "scripts": {
     "test": "node --test 'test/*.test.js'",

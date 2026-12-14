@@ -346,4 +346,14 @@ headless Chromium (`npx playwright-core install chromium`; skipped if absent).
 
 ## License
 
-Apache-2.0
+[0BSD](LICENSE): use it for anything, no conditions, no attribution needed.
+
+One file is the exception. `src/netlayers/websocket-client.js` is derived
+from Endo's WebSocket netlayer and stays under [Apache-2.0](LICENSE-APACHE).
+If you do not import `ocapnweb/websocket-client`, none of this package's own
+code that you run is under Apache-2.0.
+
+The packages this one depends on keep their own licenses: Endo and SES are
+Apache-2.0, the `@noble` libraries and `ws` are MIT.
+
+Security reports: see [SECURITY.md](SECURITY.md).

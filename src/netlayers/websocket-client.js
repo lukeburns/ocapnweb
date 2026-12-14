@@ -1,3 +1,10 @@
+// SPDX-License-Identifier: Apache-2.0
+// Derived from src/netlayers/websocket.js in @endo/ocapn 1.1.1,
+// Copyright Endo Contributors, licensed under the Apache License 2.0
+// (see LICENSE-APACHE). Changed: reduced to the dialing half, ported from the
+// `ws` package to the standard WebSocket, handshake records encoded by hand.
+// The rest of this package is 0BSD; this file is not.
+//
 // A dial-only WebSocket netlayer for browsers (and any runtime with a global
 // WebSocket). It speaks the outgoing half of the handshake used by Endo's
 // Node netlayer (`ocapnweb/websocket`, transport "websocket"), so a page
