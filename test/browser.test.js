@@ -1,5 +1,6 @@
 // The library in a real browser: bundled with esbuild, loaded in headless
-// Chromium, talking over WebSocket to an Endo peer in this process.
+// Chromium, talking over WebSocket to an Endo peer in this process, using
+// the test-only netlayer in fixtures/plain-websocket.js.
 // Skipped when no browser is installed (npx playwright-core install chromium).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,7 +10,7 @@ import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import { ref } from '../src/index.js';
 import { makePeer } from '../src/peer.js';
-import { websocket } from '../src/netlayers/websocket.js';
+import { listen } from './fixtures/plain-websocket-server.js';
 
 const here = new URL('.', import.meta.url).pathname;
 
@@ -56,7 +57,7 @@ for (const lockdown of [false, true]) {
       }
     }).listen(0, '127.0.0.1');
     await once(http, 'listening');
-    const peer = await makePeer(websocket());
+    const peer = await makePeer(listen());
     t.after(() => { http.close(); peer.close(); });
 
     const notes = [];

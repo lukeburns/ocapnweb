@@ -118,10 +118,13 @@ a library's choice and breaks some other libraries. Tests run both ways.
 ### Netlayers are Endo's factories
 
 `makePeer` takes functions of the shape `client.registerNetlayer` takes. The
-`websocket` and `tcp-testing` exports only rename options. `websocket-client`
-is new code: the dialing half of Endo's WebSocket handshake over the standard
-`WebSocket`, with the two handshake records encoded by hand because
-`@endo/ocapn` does not export its Syrup codec.
+`websocket` and `tcp-testing` exports only rename options.
+
+No browser netlayer ships here. The dial-only WebSocket netlayer is a port of
+Endo's and so carries Endo's Apache-2.0 license; it lives in the separate
+package `ocapnweb-websocket-client`, which keeps this package 0BSD
+throughout. This repository's browser test uses a test-only netlayer of its
+own (`test/fixtures/plain-websocket.js`).
 
 ### URIs follow the OCapN Locators draft
 
@@ -152,8 +155,9 @@ supplies one. Not checked against another implementation.
    with data-only arguments, over a datagram channel. OCapN has no such
    operation.
 8. **Dependence on Endo internals.** The peer owns the swissnum table that
-   `makeClient` accepts, and `websocket-client` copies Endo's location-id
-   format. Both are reasons for the exact version pin.
+   `makeClient` accepts, and the test netlayer assumes Endo's location id is
+   the locator URI that `formatUri` produces. Both are reasons for the exact
+   version pin.
 9. **Typed arguments.** The declarations accept a promise wherever a value is
    expected, which is right at run time but lets some mistakes through.
 
@@ -169,6 +173,5 @@ All against real `@endo/ocapn` clients; no mocks.
 | Three OS processes with the introducer killed; a URI across sessions and a host restart | `test/process.test.js` |
 | Attenuation, revocation, unpublish, no authority gained after export | `test/authority.test.js` |
 | Confinement in a `Compartment` (lockdown run only) | `test/ses.test.js` |
-| Dial-only netlayer on Node's `WebSocket`; impostor refused | `test/websocket-client.test.js` |
-| Headless Chromium, with and without lockdown | `test/browser.test.js` |
+| Headless Chromium, with and without lockdown, over a test-only netlayer | `test/browser.test.js` |
 | The examples, including Cap'n Web's | `test/examples.test.js` |

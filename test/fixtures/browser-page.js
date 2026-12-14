@@ -2,11 +2,11 @@
 // lockdown prepends `import '@endo/init'`.
 import { ref, sendOnly } from '../../src/index.js';
 import { makePeer } from '../../src/peer.js';
-import { websocketClient } from '../../src/netlayers/websocket-client.js';
+import { dial } from './plain-websocket.js';
 
 const run = async () => {
   const uri = new URLSearchParams(location.search).get('uri');
-  const peer = await makePeer(websocketClient());
+  const peer = await makePeer(dial());
   const service = peer.ref(uri);
   const report = { lockedDown: Object.isFrozen(Object.prototype) };
 

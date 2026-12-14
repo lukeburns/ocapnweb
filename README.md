@@ -211,19 +211,28 @@ If you mix this package with direct Endo imports and do not use
 
 ## Browsers
 
-Browsers cannot listen, so they use a dial-only netlayer:
+The package runs in browsers; the browser test loads it in headless Chromium
+with and without lockdown. Two things are needed.
+
+**A netlayer that can dial.** Browsers cannot listen, and the `websocket`
+export is for Node. To reach peers that use it, install the separate package
+[`ocapnweb-websocket-client`](https://github.com/lukeburns/ocapnweb-websocket-client)
+(Apache-2.0, because it is derived from Endo's netlayer):
 
 ```js
 import { makePeer } from 'ocapnweb/peer';
-import { websocketClient } from 'ocapnweb/websocket-client';
+import { websocketClient } from 'ocapnweb-websocket-client';
 
 const peer = await makePeer(websocketClient());
 const service = peer.ref(uri); // a URI published by a `websocket()` peer
 ```
 
-A page can export capabilities (callbacks, objects) over connections it
-opened. `@endo/ocapn` imports `randomBytes` from `node:crypto`; alias that
-module to the shim provided:
+Any function of the shape Endo's `client.registerNetlayer` accepts will do,
+so WebRTC or other transports can be supplied the same way. A page can export
+capabilities (callbacks, objects) over connections it opened.
+
+**A bundler alias.** `@endo/ocapn` imports `randomBytes` from `node:crypto`;
+alias that module to the shim provided:
 
 ```sh
 esbuild app.js --bundle --format=esm --alias:node:crypto=ocapnweb/shims/node-crypto
@@ -298,6 +307,7 @@ Read these first:
 
 Limits of this package:
 
+- No browser netlayer is included; see [Browsers](#browsers).
 - A browser peer cannot be dialed. A capability hosted in a page can be
   handed to a third party only if that party already has a connection with
   the page. Pages were tested as introducer and as recipient, not as host.
@@ -348,12 +358,7 @@ headless Chromium (`npx playwright-core install chromium`; skipped if absent).
 
 [0BSD](LICENSE): use it for anything, no conditions, no attribution needed.
 
-One file is the exception. `src/netlayers/websocket-client.js` is derived
-from Endo's WebSocket netlayer and stays under [Apache-2.0](LICENSE-APACHE).
-If you do not import `ocapnweb/websocket-client`, none of this package's own
-code that you run is under Apache-2.0.
-
 The packages this one depends on keep their own licenses: Endo and SES are
-Apache-2.0, the `@noble` libraries and `ws` are MIT.
+Apache-2.0, `ws` and the `@noble` libraries are MIT.
 
 Security reports: see [SECURITY.md](SECURITY.md).

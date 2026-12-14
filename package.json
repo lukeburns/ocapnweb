@@ -11,7 +11,7 @@
     "promise-pipelining",
     "ses"
   ],
-  "license": "0BSD AND Apache-2.0",
+  "license": "0BSD",
   "author": "Luke Burns",
   "type": "module",
   "engines": {
@@ -34,10 +34,6 @@
       "types": "./src/netlayers/websocket.d.ts",
       "default": "./src/netlayers/websocket.js"
     },
-    "./websocket-client": {
-      "types": "./src/netlayers/websocket-client.d.ts",
-      "default": "./src/netlayers/websocket-client.js"
-    },
     "./tcp-testing": {
       "types": "./src/netlayers/tcp-testing.d.ts",
       "default": "./src/netlayers/tcp-testing.js"
@@ -53,7 +49,6 @@
     "DESIGN.md",
     "CHANGELOG.md",
     "LICENSE",
-    "LICENSE-APACHE",
     "SECURITY.md"
   ],
   "scripts": {
@@ -68,7 +63,6 @@
     "@endo/init": "^1.1.13",
     "@endo/ocapn": "1.1.1",
     "@endo/pass-style": "^1.8.2",
-    "@noble/curves": "^1.9.0",
     "ses": "^2.4.1"
   },
   "devDependencies": {
