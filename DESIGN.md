@@ -96,6 +96,7 @@ is peer Y, `@endo/ocapn` 1.1.1 treats it as a third-party handoff, X's
 logged at the sender, and Y's promise never settles. Whether this happens
 depends on connection timing. `test/handoff.test.js` ("an unresolved answer
 from one peer can be passed to another") fails without the follower.
+Reported as [endojs/endo#3398](https://github.com/endojs/endo/issues/3398).
 
 The follower is hosted by the sender. If the sender's session ends before
 the promise resolves and the resolution reaches the recipient, the
@@ -142,10 +143,12 @@ supplies one. Not checked against another implementation.
 
 ## Open questions
 
-1. **Third-party promises.** Should Endo wait for a promise to resolve before
-   handing it off? If it did, the follower could go and same-peer promise
-   arguments would cost nothing extra. Worth raising upstream with the
-   failing case.
+1. **Third-party promises.** Can the follower go? It can if Endo accepts
+   promises as gifts ([endojs/endo#3398](https://github.com/endojs/endo/issues/3398)).
+   Same-peer promise arguments would then cost nothing extra, and the sender
+   could leave before the promise resolves; neither has been tested here.
+   The fix is needed on the peer that hosts the capability, so dropping the
+   follower would break handoffs from peers still on an older Endo.
 2. **Stable identity.** A WebSocket peer cannot keep its key across restarts
    with Endo's netlayer. Options: an upstream option to supply the key pair,
    or a listening netlayer in this package.

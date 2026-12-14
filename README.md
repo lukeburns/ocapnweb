@@ -331,7 +331,8 @@ Limits of this package:
   shortcut inside the receiver. This costs one round trip in the case where
   the promise was an answer from the receiver itself, and is what makes
   passing pending promises to third parties work at all. See
-  [DESIGN.md](DESIGN.md#promises-are-followed-not-forwarded).
+  [DESIGN.md](DESIGN.md#promises-are-followed-not-forwarded) and
+  [endojs/endo#3398](https://github.com/endojs/endo/issues/3398).
 
 Limits of `@endo/ocapn` 1.1.1 that show through:
 

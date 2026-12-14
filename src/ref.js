@@ -65,7 +65,8 @@ const encode = (x, path) => {
     // peer and the recipient is another, @endo/ocapn 1.1.1 tries to hand it
     // off as a gift, the host refuses ("Gift must be remotable") and the
     // recipient waits forever. A follower is handed off only once it has
-    // resolved to an object, which works. See DESIGN.md.
+    // resolved to an object, which works. See DESIGN.md and
+    // https://github.com/endojs/endo/issues/3398
     return isPromise(target) ? encodePromise(target) : target;
   }
   if (typeof x === 'function') return exportCapability(x);
