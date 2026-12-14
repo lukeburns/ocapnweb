@@ -322,6 +322,11 @@ Limits of this package:
 - Symbol-named methods are not exported.
 - No notification when a connection drops; pending and later calls reject.
 - No reconnection. After a peer restarts, redeem its URI again.
+- A promised capability handed to a third party depends on the sender until
+  it resolves. If Alice gives Bob `carol.reader()` and disconnects before the
+  reader has resolved and reached Bob, Bob's promise rejects with "Session
+  disconnected". Once Bob holds the settled ref (`await item.reader`), Alice
+  can leave. Passing an already-settled ref has no such window.
 - A promise passed as an argument settles by way of the sender, never by a
   shortcut inside the receiver. This costs one round trip in the case where
   the promise was an answer from the receiver itself, and is what makes

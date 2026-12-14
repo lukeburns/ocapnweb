@@ -97,6 +97,11 @@ logged at the sender, and Y's promise never settles. Whether this happens
 depends on connection timing. `test/handoff.test.js` ("an unresolved answer
 from one peer can be passed to another") fails without the follower.
 
+The follower is hosted by the sender. If the sender's session ends before
+the promise resolves and the resolution reaches the recipient, the
+recipient's promise is broken ("Session disconnected"); after that point the
+recipient holds a direct reference and the sender is no longer involved.
+
 Cost: when the recipient is X itself, X could have used its own answer
 directly; instead the value travels to the sender and back. Calls are still
 all sent at once. The package cannot tell the two cases apart without Endo's
