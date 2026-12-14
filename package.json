@@ -4,12 +4,30 @@
   "description": "Object capabilities as ordinary JavaScript: a thin interface to Endo's OCapN",
   "type": "module",
   "exports": {
-    ".": "./src/index.js",
-    "./peer": "./src/peer.js",
-    "./uri": "./src/uri.js",
-    "./websocket": "./src/netlayers/websocket.js",
-    "./websocket-client": "./src/netlayers/websocket-client.js",
-    "./tcp-testing": "./src/netlayers/tcp-testing.js",
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./peer": {
+      "types": "./src/peer.d.ts",
+      "default": "./src/peer.js"
+    },
+    "./uri": {
+      "types": "./src/uri.d.ts",
+      "default": "./src/uri.js"
+    },
+    "./websocket": {
+      "types": "./src/netlayers/websocket.d.ts",
+      "default": "./src/netlayers/websocket.js"
+    },
+    "./websocket-client": {
+      "types": "./src/netlayers/websocket-client.d.ts",
+      "default": "./src/netlayers/websocket-client.js"
+    },
+    "./tcp-testing": {
+      "types": "./src/netlayers/tcp-testing.d.ts",
+      "default": "./src/netlayers/tcp-testing.js"
+    },
     "./shims/node-crypto": "./src/shims/node-crypto.js",
     "./prelude": "./src/prelude.js",
     "./package.json": "./package.json"
@@ -26,7 +44,8 @@
   },
   "scripts": {
     "test": "node --test 'test/*.test.js'",
-    "test:lockdown": "node --import ./test/_lockdown.js --test 'test/*.test.js'"
+    "test:lockdown": "node --import ./test/_lockdown.js --test 'test/*.test.js'",
+    "test:types": "tsc --noEmit --strict --target esnext --module nodenext --moduleResolution nodenext --skipLibCheck test/types/usage.ts"
   },
   "private": true,
   "dependencies": {
@@ -42,6 +61,8 @@
     "capnweb": "^0.13.1",
     "esbuild": "^0.28.2",
     "playwright-core": "^1.66.0",
+    "typescript": "^7.0.2",
     "ws": "^8.23.2"
-  }
+  },
+  "types": "./src/index.d.ts"
 }

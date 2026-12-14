@@ -6,7 +6,7 @@ import './prelude.js';
 import { E } from '@endo/eventual-send';
 import { passStyleOf } from '@endo/pass-style';
 import { makeClient, swissnumFromBytes } from '@endo/ocapn';
-import { ref, toPassable } from './index.js';
+import { ref, toPassable } from './ref.js';
 import { formatUri, parseUri } from './uri.js';
 
 const quiet = Object.freeze({ log() {}, info() {}, error() {} });
