@@ -72,7 +72,7 @@ valid on promised records and arrays), or passed to `ref()`.
 One capability is one settled ref in a vat, however it arrives: as a result,
 as an argument, from two calls to the same method, or by handoff from a third
 party. Consumers may rely on `===` and may key a `WeakMap` on a settled ref.
-The game in `../game` does both: it tells "same offer" from "replaced offer"
+One consumer does both: it tells "same offer" from "replaced offer"
 by comparing the results of two calls.
 
 This rests on Endo giving one presence per imported object and on a

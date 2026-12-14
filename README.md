@@ -347,8 +347,8 @@ Limits of `@endo/ocapn` 1.1.1 that show through:
   it is imported before lockdown. On Node 22, `AsyncLocalStorage` causes the
   same failure and is not shimmed; hence Node 24.
 - Not checked here: interoperation with other OCapN implementations (Goblins),
-  behavior under load, and any platform but macOS. The CI workflow has not
-  run yet.
+  behavior under load, Windows, and browsers other than Chromium. Tests run
+  on macOS and on Linux in CI.
 
 ## Tests
 
