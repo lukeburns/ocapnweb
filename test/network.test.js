@@ -160,7 +160,9 @@ test('a pipelined chain costs one round trip', async t => {
   const a = await root.a(), b = await a.b(), c = await b.c();
   assert.equal(await c.d(), 'done');
   const sequential = Date.now() - start;
-  assert.ok(pipelined < sequential / 2, `pipelined ${pipelined}ms vs sequential ${sequential}ms`);
+  // One round trip against four. The bound is loose because this measures
+  // wall-clock time; the frame-counting test above is the actual proof.
+  assert.ok(pipelined < sequential * 0.75, `pipelined ${pipelined}ms vs sequential ${sequential}ms`);
 });
 
 test('redeeming is lazy: calls pipeline behind connection setup', async t => {
