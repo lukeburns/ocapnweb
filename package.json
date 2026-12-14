@@ -1,1 +1,42 @@
-{"name":"ocap-proxy","version":"0.1.0-alpha.0","description":"Experimental JavaScript proxy facade for Endo eventual sends","type":"module","exports":"./proxy.mjs","files":["proxy.mjs","README.md"],"engines":{"node":">=22"},"scripts":{"test":"node --test test.mjs","test:endo":"node --test endo.test.mjs"},"private":true,"dependencies":{"@endo/eventual-send":"^1.5.0","@endo/harden":"^1.1.0","@endo/init":"^1.1.13","@endo/ocapn":"^1.1.1","@endo/pass-style":"^1.8.2","ses":"^2.4.1"},"devDependencies":{"capnweb":"^0.13.1","ws":"^8.23.2"}}
+{
+  "name": "ocap-proxy",
+  "version": "0.1.0",
+  "description": "Object capabilities as ordinary JavaScript: a thin interface to Endo's OCapN",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js",
+    "./peer": "./src/peer.js",
+    "./uri": "./src/uri.js",
+    "./websocket": "./src/netlayers/websocket.js",
+    "./tcp-testing": "./src/netlayers/tcp-testing.js",
+    "./prelude": "./src/prelude.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "DESIGN.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test 'test/*.test.js'",
+    "test:lockdown": "node --import ./test/_lockdown.js --test 'test/*.test.js'"
+  },
+  "private": true,
+  "dependencies": {
+    "@endo/eventual-send": "^1.5.0",
+    "@endo/harden": "^1.1.0",
+    "@endo/init": "^1.1.13",
+    "@endo/ocapn": "^1.1.1",
+    "@endo/pass-style": "^1.8.2",
+    "ses": "^2.4.1"
+  },
+  "devDependencies": {
+    "capnweb": "^0.13.1",
+    "ws": "^8.23.2"
+  }
+}

@@ -9,7 +9,10 @@ import { websocket } from '../../src/netlayers/websocket.js';
 const [role, json = '{}'] = process.argv.slice(2);
 const options = JSON.parse(json);
 const net = { tcp: tcpTesting, websocket }[options.transport ?? 'tcp'];
-const peer = await makePeer(net(options.net));
+const logger = process.env.OCAP_DEBUG
+  ? { log() {}, info() {}, error: (...args) => console.error(`[${role}]`, ...args) }
+  : undefined;
+const peer = await makePeer(net(options.net), { logger });
 const ready = info => console.log(JSON.stringify(info));
 
 const roles = {

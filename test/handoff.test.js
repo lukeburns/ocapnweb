@@ -69,6 +69,19 @@ for (const [name, net] of Object.entries(transports)) {
     assert.deepEqual(await within(reader.read(), 3000, 'read after Alice left'), ['carol page']);
   });
 
+  test(`${name}: an unresolved answer from one peer can be passed to another`, async t => {
+    const { alice, shared, notebookUri, inboxUri } = await setup(t);
+    // Both sessions are established first, so slowReader() is sent to Carol
+    // at once and its result is a remote promise when it is passed to Bob.
+    const notebook = await alice.ref(notebookUri), inbox = await alice.ref(inboxUri);
+    await inbox.share({ title: 'Answer', reader: notebook.slowReader() });
+    const item = await shared.promise;
+    assert.deepEqual(await within(item.reader.read(), 3000, 'read through passed answer'), ['carol page']);
+    alice.close();
+    await delay(50);
+    assert.deepEqual(await within((await item.reader).read(), 3000, 'read after Alice left'), ['carol page']);
+  });
+
   test(`${name}: handed-off capabilities keep their identity`, async t => {
     const { alice, bob, carol, notebookUri } = await setup(t);
     const token = ref({});

@@ -179,3 +179,30 @@ test('messages to a closed peer reject; later redemption fails', async t => {
   await assert.rejects(async () => within(remote.ping(), 2000));
   await assert.rejects(async () => within(client.ref(uri).ping(), 2000));
 });
+
+test('a function held in a promised record is called through ref(r.field)', async t => {
+  const [client, server] = await makePeers(t, 2);
+  let count = 0;
+  const remote = client.ref(await server.publish(ref({
+    counter: () => ({ inc: () => ++count }),
+    object: () => ref({ inc: () => ++count }),
+  })));
+  // A record is data. `.inc()` on its promise sends a method to a record.
+  await assert.rejects(async () => remote.counter().inc(), /copyRecord/);
+  assert.equal(await ref(remote.counter().inc)(), 1, 'pipelined get, then call');
+  const record = await remote.counter();
+  assert.equal(await record.inc(), 2, 'once the record has arrived its fields are plain refs');
+  assert.equal(await remote.object().inc(), 3, 'an object is returned with ref()');
+});
+
+test('a pending answer can be an argument to a later call in one expression', async t => {
+  const [client, server] = await makePeers(t, 2, transports.tcp, { latencyMs: 30 });
+  const remote = await client.ref(await server.publish(ref({
+    user: () => ({ id: 7 }),
+    friends: async id => [`friend of ${await id}`],
+    session: () => ref({ whoami: () => 'me' }),
+    greet: async session => `hello ${await session.whoami()}`,
+  })));
+  assert.deepEqual(await remote.friends(remote.user().id), ['friend of 7']);
+  assert.equal(await remote.greet(remote.session()), 'hello me');
+});

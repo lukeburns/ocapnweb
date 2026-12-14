@@ -21,6 +21,9 @@ const exported = new WeakMap();
 /** local promise -> the promise for its encoded settlement */
 const encodedPromises = new WeakMap();
 
+/** member proxies: `r.name`, a method of r or a field of the record r promises */
+const memberProxies = new WeakSet();
+
 const RESERVED = new Set(['then', 'catch', 'finally']);
 const isObject = x => Object(x) === x;
 const isPromise = x => x instanceof Promise;
@@ -52,7 +55,16 @@ const encodePromise = p => {
 
 const encode = (x, path) => {
   if (!isObject(x)) return x;
-  if (targets.has(x)) return targets.get(x)();
+  if (targets.has(x)) {
+    const target = targets.get(x)();
+    // A promise is passed as a local promise that follows it, never as the
+    // Endo promise itself. If that promise is an unresolved answer from one
+    // peer and the recipient is another, @endo/ocapn 1.1.1 tries to hand it
+    // off as a gift, the host refuses ("Gift must be remotable") and the
+    // recipient waits forever. A follower is handed off only once it has
+    // resolved to an object, which works. See DESIGN.md.
+    return isPromise(target) ? encodePromise(target) : target;
+  }
   if (typeof x === 'function') return exportCapability(x);
   if (isPromise(x)) return encodePromise(x);
   const proto = Object.getPrototypeOf(x);
@@ -221,6 +233,7 @@ const wrap = target => {
       },
     });
     targets.set(m, getField);
+    memberProxies.add(m);
     members.set(key, m);
     return m;
   };
@@ -253,9 +266,14 @@ const wrap = target => {
  *   sent to it are queued or pipelined.
  * - `ref(endoRemotable)` adopts a `Far` object or remote presence.
  * - `ref(aRef)` returns it unchanged.
+ * - `ref(r.field)` is a ref to that field of the record `r` promises, so
+ *   `ref(r.field)(...)` calls a function held in a record without waiting
+ *   for the record, where `r.field(...)` would send the method `field` to `r`.
  */
 export const ref = x => {
   if (isObject(x)) {
+    // `r.name` alone is ambiguous; ref(r.name) settles it as the field.
+    if (memberProxies.has(x)) return wrap(targets.get(x)());
     if (targets.has(x)) return x;
     if (isPromise(x) || typeof x.then === 'function') {
       return wrap(encodePromise(isPromise(x) ? x : Promise.resolve(x)));
